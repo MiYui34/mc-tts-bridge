@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MC-TTS-Bridge 控制台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            panel: "#0f1419",
+            ink: "#e6edf3",
+            mute: "#8b949e",
+            line: "#21262d",
+            accent: "#3fb950",
+            warn: "#d29922",
+            danger: "#f85149",
+          },
+          fontFamily: {
+            mono: ['"JetBrains Mono"', "Consolas", "ui-monospace", "monospace"],
+            sans: ['"IBM Plex Sans"', "Segoe UI", "system-ui", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #1a2332 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #13261c 0%, transparent 50%),
+        #0b0e11;
+    }
+    .glow-ok { box-shadow: 0 0 0 1px rgba(63, 185, 80, 0.35); }
+    .glow-bad { box-shadow: 0 0 0 1px rgba(248, 81, 73, 0.35); }
+  </style>
+</head>
+<body class="min-h-screen text-ink font-sans antialiased">
+  <div class="max-w-6xl mx-auto px-4 py-8 space-y-6">
+    <header class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-line pb-6">
+      <div>
+        <p class="font-mono text-xs tracking-[0.2em] uppercase text-mute">speak.sgu-server.xin</p>
+        <h1 class="text-3xl md:text-4xl font-semibold tracking-tight mt-1">MC-TTS-Bridge</h1>
+        <p class="text-mute mt-2 text-sm">Minecraft 聊天 → TTS → OOPZ 语音串行播报</p>
+      </div>
+      <div class="flex items-center gap-2 w-full md:w-auto">
+        <label class="sr-only" for="apiKey">API Key</label>
+        <input id="apiKey" type="password" placeholder="X-API-Key"
+          class="flex-1 md:w-64 bg-panel border border-line rounded px-3 py-2 font-mono text-sm focus:outline-none focus:border-accent" />
+        <button id="saveKey" class="px-3 py-2 rounded bg-accent/15 text-accent border border-accent/40 text-sm hover:bg-accent/25">保存</button>
+      </div>
+    </header>
+
+    <!-- Status -->
+    <section class="bg-panel/80 border border-line rounded-lg p-5">
+      <h2 class="font-mono text-sm text-mute uppercase tracking-wider mb-4">状态面板</h2>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="border border-line rounded p-3">
+          <div class="text-xs text-mute">排队消息</div>
+          <div id="stQueue" class="text-2xl font-mono mt-1">-</div>
+        </div>
+        <div class="border border-line rounded p-3">
+          <div class="text-xs text-mute">Worker</div>
+          <div id="stWorker" class="text-2xl font-mono mt-1">-</div>
+        </div>
+        <div class="border border-line rounded p-3">
+          <div class="text-xs text-mute">Bot 连接</div>
+          <div id="stBot" class="text-2xl font-mono mt-1">-</div>
+        </div>
+        <div class="border border-line rounded p-3">
+          <div class="text-xs text-mute">语音频道</div>
+          <div id="stVoice" class="text-2xl font-mono mt-1">-</div>
+        </div>
+      </div>
+      <p id="stMeta" class="text-xs text-mute mt-3 font-mono"></p>
+    </section>
+
+    <div class="grid md:grid-cols-2 gap-6">
+      <!-- Broadcast -->
+      <section class="bg-panel/80 border border-line rounded-lg p-5">
+        <h2 class="font-mono text-sm text-mute uppercase tracking-wider mb-4">全服神之宣告</h2>
+        <textarea id="broadcastText" rows="4" placeholder="输入管理员广播内容…"
+          class="w-full bg-black/30 border border-line rounded px-3 py-2 text-sm focus:outline-none focus:border-accent resize-y"></textarea>
+        <button id="broadcastBtn"
+          class="mt-3 w-full py-2 rounded bg-accent text-black font-medium hover:brightness-110 disabled:opacity-50">发送广播</button>
+        <p id="broadcastMsg" class="text-xs mt-2 font-mono text-mute"></p>
+      </section>
+
+      <!-- Aliases -->
+      <section class="bg-panel/80 border border-line rounded-lg p-5">
+        <h2 class="font-mono text-sm text-mute uppercase tracking-wider mb-4">玩家别名管理</h2>
+        <div class="overflow-x-auto max-h-48 overflow-y-auto border border-line rounded">
+          <table class="w-full text-sm">
+            <thead class="bg-black/40 sticky top-0">
+              <tr class="text-left text-mute">
+                <th class="px-3 py-2 font-medium">玩家 ID</th>
+                <th class="px-3 py-2 font-medium">别名</th>
+                <th class="px-3 py-2 w-16"></th>
+              </tr>
+            </thead>
+            <tbody id="aliasBody" class="divide-y divide-line"></tbody>
+          </table>
+        </div>
+        <div class="flex gap-2 mt-3">
+          <input id="newId" placeholder="玩家 ID" class="flex-1 bg-black/30 border border-line rounded px-2 py-1.5 text-sm font-mono focus:outline-none focus:border-accent" />
+          <input id="newAlias" placeholder="别名" class="flex-1 bg-black/30 border border-line rounded px-2 py-1.5 text-sm focus:outline-none focus:border-accent" />
+          <button id="addAlias" class="px-3 py-1.5 rounded border border-line hover:border-accent text-sm">添加</button>
+        </div>
+        <button id="saveAliases" class="mt-3 w-full py-2 rounded border border-accent/50 text-accent hover:bg-accent/10">保存别名到服务器</button>
+        <p id="aliasMsg" class="text-xs mt-2 font-mono text-mute"></p>
+      </section>
+    </div>
+
+    <!-- TTS Voice -->
+    <section class="bg-panel/80 border border-line rounded-lg p-5">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-2 mb-4">
+        <div>
+          <h2 class="font-mono text-sm text-mute uppercase tracking-wider">自定义音色</h2>
+          <p class="text-xs text-mute mt-1">基于 <a class="text-accent hover:underline" href="https://ttspro.cn/tts/" target="_blank" rel="noopener">ttspro.cn</a> Azure SSML；可选手动填写官网任意语音名</p>
+        </div>
+      </div>
+      <div class="grid md:grid-cols-3 gap-3">
+        <label class="block text-xs text-mute">语音 Voice
+          <select id="ttsVoice" class="mt-1 w-full bg-black/30 border border-line rounded px-2 py-2 text-sm font-mono focus:outline-none focus:border-accent"></select>
+        </label>
+        <label class="block text-xs text-mute">自定义语音名（覆盖上方）
+          <input id="ttsVoiceCustom" placeholder="如 zh-CN-XiaoxiaoNeural" class="mt-1 w-full bg-black/30 border border-line rounded px-2 py-2 text-sm font-mono focus:outline-none focus:border-accent" />
+        </label>
+        <label class="block text-xs text-mute">语言 Locale
+          <input id="ttsLocale" value="zh-CN" class="mt-1 w-full bg-black/30 border border-line rounded px-2 py-2 text-sm font-mono focus:outline-none focus:border-accent" />
+        </label>
+        <label class="block text-xs text-mute">感情 Style
+          <select id="ttsStyle" class="mt-1 w-full bg-black/30 border border-line rounded px-2 py-2 text-sm focus:outline-none focus:border-accent"></select>
+        </label>
+        <label class="block text-xs text-mute">角色 Role
+          <select id="ttsRole" class="mt-1 w-full bg-black/30 border border-line rounded px-2 py-2 text-sm focus:outline-none focus:border-accent"></select>
+        </label>
+        <label class="block text-xs text-mute">感情强度 styledegree
+          <input id="ttsStyleDegree" placeholder="空 | 0.5–2" class="mt-1 w-full bg-black/30 border border-line rounded px-2 py-2 text-sm font-mono focus:outline-none focus:border-accent" />
+        </label>
+        <label class="block text-xs text-mute">语速 rate
+          <input id="ttsRate" placeholder="0% / +10% / -10%" class="mt-1 w-full bg-black/30 border border-line rounded px-2 py-2 text-sm font-mono focus:outline-none focus:border-accent" />
+        </label>
+        <label class="block text-xs text-mute">音调 pitch
+          <input id="ttsPitch" placeholder="0% / +5% / -5%" class="mt-1 w-full bg-black/30 border border-line rounded px-2 py-2 text-sm font-mono focus:outline-none focus:border-accent" />
+        </label>
+        <label class="block text-xs text-mute">音量 volume
+          <select id="ttsVolume" class="mt-1 w-full bg-black/30 border border-line rounded px-2 py-2 text-sm focus:outline-none focus:border-accent">
+            <option value="default">default</option>
+            <option value="x-soft">x-soft</option>
+            <option value="soft">soft</option>
+            <option value="medium">medium</option>
+            <option value="loud">loud</option>
+            <option value="x-loud">x-loud</option>
+          </select>
+        </label>
+        <label class="block text-xs text-mute md:col-span-3">音质 kbitrate
+          <select id="ttsKbitrate" class="mt-1 w-full bg-black/30 border border-line rounded px-2 py-2 text-sm font-mono focus:outline-none focus:border-accent"></select>
+        </label>
+      </div>
+      <button id="saveVoice" class="mt-4 w-full md:w-auto px-6 py-2 rounded border border-accent/50 text-accent hover:bg-accent/10">保存音色（热更新）</button>
+      <p id="voiceMsg" class="text-xs mt-2 font-mono text-mute"></p>
+    </section>
+
+    <!-- Logs -->
+    <section class="bg-panel/80 border border-line rounded-lg p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-mono text-sm text-mute uppercase tracking-wider">实时日志</h2>
+        <button id="refreshLogs" class="text-xs text-mute hover:text-ink font-mono">刷新</button>
+      </div>
+      <div id="logBox" class="h-64 overflow-y-auto font-mono text-xs bg-black/40 border border-line rounded p-3 space-y-1"></div>
+    </section>
+
+    <footer class="text-center text-xs text-mute font-mono pb-8">
+      MC-TTS-Bridge · OOPZ · 写操作需要有效 X-API-Key
+    </footer>
+  </div>
+
+  <script>
+    const KEY_STORAGE = "mc_tts_api_key";
+    let aliases = {};
+    let presets = { voices: [], styles: [], roles: [], kbitrates: [] };
+
+    function getKey() {
+      return localStorage.getItem(KEY_STORAGE) || document.getElementById("apiKey").value.trim();
+    }
+
+    function headers(withAuth = false) {
+      const h = { "Content-Type": "application/json" };
+      if (withAuth) {
+        const k = getKey();
+        if (k) h["X-API-Key"] = k;
+      }
+      return h;
+    }
+
+    function setMsg(el, text, ok) {
+      el.textContent = text || "";
+      el.className = "text-xs mt-2 font-mono " + (ok === true ? "text-accent" : ok === false ? "text-danger" : "text-mute");
+    }
+
+    function fillSelect(el, items, valueKey, labelFn) {
+      el.innerHTML = "";
+      for (const item of items) {
+        const opt = document.createElement("option");
+        if (typeof item === "string") {
+          opt.value = item;
+          opt.textContent = item || "(默认/空)";
+        } else {
+          opt.value = item[valueKey];
+          opt.textContent = labelFn ? labelFn(item) : item[valueKey];
+        }
+        el.appendChild(opt);
+      }
+    }
+
+    function applyVoiceForm(tts) {
+      const t = tts || {};
+      const voiceSel = document.getElementById("ttsVoice");
+      const ids = presets.voices.map((v) => v.id);
+      if (t.voice && !ids.includes(t.voice)) {
+        const opt = document.createElement("option");
+        opt.value = t.voice;
+        opt.textContent = t.voice + " (自定义)";
+        voiceSel.appendChild(opt);
+      }
+      voiceSel.value = t.voice || "zh-CN-YunyangNeural";
+      document.getElementById("ttsVoiceCustom").value = "";
+      document.getElementById("ttsLocale").value = t.locale || "zh-CN";
+      document.getElementById("ttsStyle").value = t.style || "";
+      document.getElementById("ttsRole").value = t.role || "";
+      document.getElementById("ttsStyleDegree").value = t.style_degree || "";
+      document.getElementById("ttsRate").value = t.rate || "0%";
+      document.getElementById("ttsPitch").value = t.pitch || "0%";
+      document.getElementById("ttsVolume").value = t.volume || "default";
+      const kb = document.getElementById("ttsKbitrate");
+      if (t.kbitrate && ![...kb.options].some((o) => o.value === t.kbitrate)) {
+        const opt = document.createElement("option");
+        opt.value = t.kbitrate;
+        opt.textContent = t.kbitrate;
+        kb.appendChild(opt);
+      }
+      kb.value = t.kbitrate || presets.kbitrates[0] || "";
+    }
+
+    function collectVoiceForm() {
+      const custom = document.getElementById("ttsVoiceCustom").value.trim();
+      return {
+        voice: custom || document.getElementById("ttsVoice").value,
+        locale: document.getElementById("ttsLocale").value.trim() || "zh-CN",
+        style: document.getElementById("ttsStyle").value,
+        role: document.getElementById("ttsRole").value,
+        style_degree: document.getElementById("ttsStyleDegree").value.trim(),
+        rate: document.getElementById("ttsRate").value.trim() || "0%",
+        pitch: document.getElementById("ttsPitch").value.trim() || "0%",
+        volume: document.getElementById("ttsVolume").value || "default",
+        kbitrate: document.getElementById("ttsKbitrate").value,
+      };
+    }
+
+    document.getElementById("apiKey").value = localStorage.getItem(KEY_STORAGE) || "";
+    document.getElementById("saveKey").addEventListener("click", () => {
+      const v = document.getElementById("apiKey").value.trim();
+      localStorage.setItem(KEY_STORAGE, v);
+      setMsg(document.getElementById("broadcastMsg"), "API Key 已保存到本地", true);
+      loadConfig().catch(() => {});
+      refreshStatus();
+      refreshLogs();
+    });
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch("/api/status", { headers: headers(true) });
+        if (!res.ok) {
+          document.getElementById("stMeta").textContent =
+            res.status === 401 ? "请先填写正确的 API Key" : ("status HTTP " + res.status);
+          return;
+        }
+        const data = await res.json();
+        document.getElementById("stQueue").textContent = data.queue_size ?? "-";
+        document.getElementById("stWorker").textContent = data.worker_busy ? "BUSY" : "IDLE";
+        document.getElementById("stBot").textContent = data.bot_connected ? "ON" : "OFF";
+        document.getElementById("stVoice").textContent = data.bot_in_voice ? "IN" : "OUT";
+        document.getElementById("stBot").parentElement.className =
+          "border border-line rounded p-3 " + (data.bot_connected ? "glow-ok" : "glow-bad");
+        document.getElementById("stVoice").parentElement.className =
+          "border border-line rounded p-3 " + (data.bot_in_voice ? "glow-ok" : "glow-bad");
+        document.getElementById("stMeta").textContent =
+          `tts=${data.tts_configured ? "ok" : "missing"} · ffmpeg=${data.ffmpeg_ok ? "ok" : "missing"} · auth=${data.bot_auth_ok ? "ok" : "no"} · mock=${data.mock_mode ? "on" : "off"} · q=${data.queue_size ?? 0}/${data.queue_max ?? "?"}`;
+      } catch (e) {
+        document.getElementById("stMeta").textContent = "status poll failed";
+      }
+    }
+
+    function renderAliases() {
+      const body = document.getElementById("aliasBody");
+      body.innerHTML = "";
+      const keys = Object.keys(aliases).sort();
+      if (!keys.length) {
+        body.innerHTML = '<tr><td colspan="3" class="px-3 py-3 text-mute">暂无别名</td></tr>';
+        return;
+      }
+      for (const id of keys) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="px-3 py-2 font-mono">${escapeHtml(id)}</td>
+          <td class="px-3 py-2">${escapeHtml(aliases[id])}</td>
+          <td class="px-3 py-2"><button data-id="${escapeAttr(id)}" class="del text-danger text-xs hover:underline">删除</button></td>`;
+        body.appendChild(tr);
+      }
+      body.querySelectorAll(".del").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          delete aliases[btn.dataset.id];
+          renderAliases();
+        });
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function escapeAttr(s) {
+      return escapeHtml(s).replace(/"/g, "&quot;");
+    }
+
+    async function loadConfig() {
+      const res = await fetch("/api/config", { headers: headers(true) });
+      if (!res.ok) {
+        throw new Error(res.status === 401 ? "需要有效 API Key 才能加载配置" : ("HTTP " + res.status));
+      }
+      const data = await res.json();
+      aliases = data.speaker_aliases || {};
+      presets = data.tts_presets || presets;
+      fillSelect(document.getElementById("ttsVoice"), presets.voices || [], "id", (v) => `${v.label} · ${v.id}`);
+      fillSelect(document.getElementById("ttsStyle"), presets.styles || [], null, null);
+      fillSelect(document.getElementById("ttsRole"), presets.roles || [], null, null);
+      fillSelect(document.getElementById("ttsKbitrate"), presets.kbitrates || [], null, null);
+      applyVoiceForm(data.tts_api_config || {});
+      renderAliases();
+    }
+
+    document.getElementById("addAlias").addEventListener("click", () => {
+      const id = document.getElementById("newId").value.trim();
+      const alias = document.getElementById("newAlias").value.trim();
+      if (!id || !alias) return;
+      aliases[id] = alias;
+      document.getElementById("newId").value = "";
+      document.getElementById("newAlias").value = "";
+      renderAliases();
+    });
+
+    document.getElementById("saveAliases").addEventListener("click", async () => {
+      const msg = document.getElementById("aliasMsg");
+      try {
+        const res = await fetch("/api/config", {
+          method: "POST",
+          headers: headers(true),
+          body: JSON.stringify({ speaker_aliases: aliases }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setMsg(msg, data.detail || ("HTTP " + res.status), false);
+          return;
+        }
+        aliases = data.speaker_aliases || aliases;
+        renderAliases();
+        setMsg(msg, "别名已热更新并保存", true);
+      } catch (e) {
+        setMsg(msg, String(e), false);
+      }
+    });
+
+    document.getElementById("saveVoice").addEventListener("click", async () => {
+      const msg = document.getElementById("voiceMsg");
+      const tts_voice = collectVoiceForm();
+      try {
+        const res = await fetch("/api/config", {
+          method: "POST",
+          headers: headers(true),
+          body: JSON.stringify({ tts_voice }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setMsg(msg, typeof data.detail === "string" ? data.detail : ("HTTP " + res.status), false);
+          return;
+        }
+        applyVoiceForm(data.tts_voice || tts_voice);
+        setMsg(msg, `音色已热更新：${(data.tts_voice || tts_voice).voice}`, true);
+        refreshLogs();
+      } catch (e) {
+        setMsg(msg, String(e), false);
+      }
+    });
+
+    document.getElementById("broadcastBtn").addEventListener("click", async () => {
+      const text = document.getElementById("broadcastText").value.trim();
+      const msg = document.getElementById("broadcastMsg");
+      if (!text) {
+        setMsg(msg, "请输入内容", false);
+        return;
+      }
+      try {
+        const res = await fetch("/api/broadcast", {
+          method: "POST",
+          headers: headers(true),
+          body: JSON.stringify({ text }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setMsg(msg, typeof data.detail === "string" ? data.detail : ("HTTP " + res.status), false);
+          return;
+        }
+        setMsg(msg, `已入队 · queue=${data.queue_size}`, true);
+        document.getElementById("broadcastText").value = "";
+        refreshLogs();
+        refreshStatus();
+      } catch (e) {
+        setMsg(msg, String(e), false);
+      }
+    });
+
+    function levelColor(level) {
+      const l = (level || "").toUpperCase();
+      if (l === "ERROR") return "text-danger";
+      if (l === "WARNING") return "text-warn";
+      if (l === "INFO") return "text-accent";
+      return "text-mute";
+    }
+
+    async function refreshLogs() {
+      try {
+        const res = await fetch("/api/logs", { headers: headers(true) });
+        if (!res.ok) {
+          const box = document.getElementById("logBox");
+          box.innerHTML =
+            res.status === 401
+              ? '<div class="text-warn">请先填写并保存正确的 API Key</div>'
+              : `<div class="text-danger">logs HTTP ${res.status}</div>`;
+          return;
+        }
+        const data = await res.json();
+        const box = document.getElementById("logBox");
+        const logs = data.logs || [];
+        box.innerHTML = logs.map((e) =>
+          `<div><span class="text-mute">${escapeHtml(e.time)}</span> <span class="${levelColor(e.level)}">[${escapeHtml(e.level)}]</span> ${escapeHtml(e.message)}</div>`
+        ).join("") || '<div class="text-mute">暂无日志</div>';
+      } catch (_) {}
+    }
+
+    document.getElementById("refreshLogs").addEventListener("click", refreshLogs);
+
+    loadConfig().catch(() => {});
+    refreshStatus();
+    refreshLogs();
+    setInterval(refreshStatus, 2000);
+    setInterval(refreshLogs, 3000);
+  </script>
+</body>
+</html>

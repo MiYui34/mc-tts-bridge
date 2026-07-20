@@ -1,0 +1,45 @@
+{
+  "api_key": "change-me",
+  "oopz": {
+    "login_phone": "",
+    "login_password": "",
+    "credentials": {
+      "device_id": "",
+      "person_uid": "",
+      "jwt_token": "",
+      "private_key": ""
+    },
+    "server_id": "",
+    "voice_channel_id": ""
+  },
+  "tts_api_config": {
+    "url": "https://ttspro.cn/getSpeek.php",
+    "user_email": "",
+    "user_pass": "",
+    "voice": "zh-CN-YunyangNeural",
+    "locale": "zh-CN",
+    "style": "",
+    "role": "",
+    "style_degree": "",
+    "rate": "0%",
+    "pitch": "0%",
+    "volume": "default",
+    "kbitrate": "audio-16khz-32kbitrate-mono-mp3",
+    "output_format": "binary",
+    "timeout_sec": 30
+  },
+  "speaker_aliases": {
+    "Steve": "红石工程师"
+  },
+  "limits": {
+    "max_chars": 100,
+    "dedupe_window_sec": 5,
+    "max_retries": 1,
+    "queue_log_size": 50,
+    "max_queue_size": 100,
+    "prefetch_tts": true,
+    "inter_message_gap_sec": 0.08,
+    "playback_poll_sec": 0.12,
+    "playback_tail_sec": 1.2
+  }
+}

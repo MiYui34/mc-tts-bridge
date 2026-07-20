@@ -1,0 +1,15 @@
+{
+
+  "endpoint": "http://127.0.0.1:8000/api/chat",
+
+  "apiKey": "change-me",
+
+  "timeoutMs": 3000,
+
+  "enabled": true,
+
+  "debug": false
+
+}
+
+

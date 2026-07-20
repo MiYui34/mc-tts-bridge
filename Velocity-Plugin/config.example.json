@@ -1,0 +1,8 @@
+{
+  "endpoint": "http://127.0.0.1:8002/api/chat",
+  "apiKey": "与后端 config.json 的 api_key 一致",
+  "timeoutMs": 3000,
+  "enabled": true,
+  "debug": false,
+  "defaultSpeakEnabled": false
+}

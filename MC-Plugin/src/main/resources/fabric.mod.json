@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "mc-tts-bridge",
+  "version": "${version}",
+  "name": "MC TTS Bridge",
+  "description": "Lightweight Fabric server mod that forwards chat to MC-TTS-Bridge without blocking the server thread.",
+  "authors": ["MC-TTS-Bridge"],
+  "contact": {
+    "homepage": "https://speak.sgu-server.xin"
+  },
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": {
+    "server": [
+      "xin.sguserver.mctts.McTtsBridgeMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.1.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
