@@ -17,11 +17,14 @@ Python-Backend/temp_audio/*.mp3
 Python-Backend/temp_audio/*.wav
 !Python-Backend/temp_audio/.gitkeep
 
-# Fabric / Gradle
-MC-Plugin/.gradle/
+# Fabric / Velocity / Gradle
+**/.gradle/
+**/build/
 MC-Plugin/run/
 MC-Plugin/remappedSrc/
 *.class
+*.jar
+!**/gradle-wrapper.jar
 
 # IDE / OS
 .idea/
