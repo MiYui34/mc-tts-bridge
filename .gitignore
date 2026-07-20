@@ -26,7 +26,8 @@ MC-Plugin/remappedSrc/
 *.jar
 !**/gradle-wrapper.jar
 
-# IDE / OS
+# Cursor / IDE / OS
+.cursor/
 .idea/
 .vscode/
 .DS_Store
